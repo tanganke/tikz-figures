@@ -1,0 +1,33 @@
+% Message passing on a graph.
+% Pattern: nodes at polar coordinates, undirected edges on the background,
+% messages as curved coloured arrows into a target node, an update panel.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk,
+    gnode/.style={fk/neuron=gray, minimum size=8mm},
+    msg/.style={->, draw=orangeLine, line width=1.1pt, shorten >=1.5pt, shorten <=1.5pt},
+  ]
+  % graph: target v at centre, neighbours around it, two 2-hop nodes
+  \node[fk/neuron=orange, minimum size=9mm, line width=1.2pt] (v) at (0,0) {$v$};
+  \foreach \a/\n in {90/1, 210/2, 330/3}
+    \node[fk/neuron=blue, minimum size=8mm] (u\n) at (\a:18mm) {$u_\n$};
+  \node[gnode] (w1) at ($(u1)+(150:15mm)$) {};
+  \node[gnode] (w2) at ($(u3)+(-30:15mm)$) {};
+  \begin{scope}[on background layer]
+    \foreach \a/\b in {v/u1, v/u2, v/u3, u1/w1, u3/w2, u2/u3}
+      \draw[draw=fkFaint, line width=1.2pt] (\a) -- (\b);
+  \end{scope}
+  % one \draw per message: label placement differs per edge
+  \draw[msg] (u1) to[bend left=22] node[fk/label, text=orangeText, right] {$\bm m_{u_1\to v}$} (v);
+  \draw[msg] (u2) to[bend left=22] node[fk/label, text=orangeText, above left] {$\bm m_{u_2\to v}$} (v);
+  \draw[msg] (u3) to[bend right=22] node[fk/label, text=orangeText, right=1pt] {$\bm m_{u_3\to v}$} (v);
+
+  % update rule panel
+  \node[fk/tint=gray, right=30mm of v, yshift=6mm, align=left, font=\small, inner sep=3mm] (upd) {%
+    $\displaystyle \bm m_v = \bigoplus_{u\in\mathcal N(v)} \phi\big(\bm h_u, \bm h_v, \bm e_{uv}\big)$\\[6pt]
+    $\displaystyle \bm h_v' = \psi\big(\bm h_v, \bm m_v\big)$};
+  \node[fk/title, above=1mm of upd.north west, anchor=south west] {Update of node $v$};
+  \draw[fk/arrow, draw=orangeLine, shorten <=1mm] (v.north east) -- (upd.west);
+\end{tikzpicture}
+\end{document}

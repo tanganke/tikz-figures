@@ -1,0 +1,41 @@
+% Variational autoencoder with the reparameterisation trick.
+% Pattern: trapezium encoder/decoder (fk/encoder, fk/decoder), a sampling node
+% fed by an external noise input, and loss terms attached with dashed links.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk, node distance=6mm and 9mm]
+  \node[fk/neuron=gray, minimum size=10mm] (x) {$\bm x$};
+  \node[fk/encoder=blue, right=of x] (enc) {Encoder\\$q_\phi(\bm z\mid\bm x)$};
+
+  \node[fk/block=purple, minimum width=10mm, above right=1mm and 9mm of enc.east, anchor=south west] (mu) {$\bm\mu$};
+  \node[fk/block=purple, minimum width=10mm, below right=1mm and 9mm of enc.east, anchor=north west] (sg) {$\bm\sigma$};
+  \draw[fk/arrow] (enc.east) -- ++(4mm,0) |- (mu);
+  \draw[fk/arrow] (enc.east) -- ++(4mm,0) |- (sg);
+  \node[fk/dot] at ($(enc.east)+(4mm,0)$) {};
+
+  % reparameterisation: z = mu + sigma (.) eps, drawn as the two operations
+  \node[fk/op, right=12mm of sg] (mul) {$\odot$};
+  \node[fk/op] (add) at (mul |- mu) {$+$};
+  \draw[fk/arrow] (sg) -- (mul);
+  \draw[fk/arrow] (mu) -- (add);
+  \draw[fk/arrow] (mul) -- (add);
+  \node[fk/neuron=green, below=8mm of mul, minimum size=8mm] (eps) {$\bm\epsilon$};
+  \node[fk/label, right=1mm of eps] {$\sim\mathcal N(\bm 0, \bm I)$};
+  \draw[fk/arrow] (eps) -- (mul);
+  \coordinate (z) at ($(add.east)+(8mm,0)$);
+
+  \node[fk/decoder=orange, right=16mm of add, anchor=west] (dec) {Decoder\\$p_\theta(\bm x\mid\bm z)$};
+  \node[fk/neuron=gray, right=of dec, minimum size=10mm] (xh) {$\hat{\bm x}$};
+  \draw[fk/arrow] (x) -- (enc);
+  \draw[fk/arrow] (add) -- node[above, font=\small] {$\bm z$} (add -| dec.west);
+  \draw[fk/arrow] (dec) -- (xh);
+
+  % loss terms
+  \node[loss, above=12mm of mu] (kl) {$D_{\mathrm{KL}}\big(q_\phi(\bm z\mid\bm x)\,\|\,\mathcal N(\bm 0,\bm I)\big)$};
+  \draw[fk/link, dashed, draw=redLine] (mu) -- (kl);
+  \node[loss, below=30mm of $(x)!0.5!(xh)$] (rec) {$-\,\mathbb E_{q_\phi}\big[\log p_\theta(\bm x\mid\bm z)\big]$};
+  \draw[fk/link, dashed, draw=redLine] (x.south) |- (rec.west);
+  \draw[fk/link, dashed, draw=redLine] (xh.south) |- (rec.east);
+\end{tikzpicture}
+\end{document}

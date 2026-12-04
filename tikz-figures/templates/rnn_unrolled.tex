@@ -1,0 +1,47 @@
+% RNN, folded and unrolled through time.
+% Pattern: a `chain` of identical cells with \foreach, a self-loop with
+% `loop`-style `to[out,in]`, an "=" between the two views, dashed BPTT arrows.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk, node distance=8mm,
+    cell/.style={fk/block=blue, minimum width=12mm, minimum height=10mm},
+    xin/.style={fk/neuron=red},
+    yout/.style={fk/neuron=orange},
+  ]
+  % folded view
+  \node[cell] (A) {$f_\theta$};
+  \node[xin, below=of A] (x) {$\bm x_t$};
+  \node[yout, above=of A] (y) {$\bm y_t$};
+  \draw[fk/arrow] (x) -- (A);
+  \draw[fk/arrow] (A) -- (y);
+  \draw[fk/arrow] (A.east) to[out=0, in=0, looseness=4]
+     node[fk/label, right] {$\bm h_{t-1}$} ($(A.north east)+(0,-1mm)$);
+
+  \node[font=\Large, right=14mm of A] (eq) {$=$};
+
+  % unrolled view
+  \foreach \t [count=\k, remember=\k as \prev (initially 0)] in {1,2,3} {
+    \ifnum\k=1
+      \node[cell, right=14mm of eq] (A\k) {$f_\theta$};
+    \else
+      \node[cell, right=12mm of A\prev] (A\k) {$f_\theta$};
+      \draw[fk/arrow] (A\prev) -- node[fk/label, above] {$\bm h_{\prev}$} (A\k);
+    \fi
+    \node[xin, below=of A\k] (x\k) {$\bm x_{\t}$};
+    \node[yout, above=of A\k] (y\k) {$\bm y_{\t}$};
+    \draw[fk/arrow] (x\k) -- (A\k);
+    \draw[fk/arrow] (A\k) -- (y\k);
+  }
+  \node[right=6mm of A3] (dots) {$\cdots$};
+  \draw[fk/arrow] (A3) -- (dots);
+  \node[fk/label, left=5mm of A1] (h0) {$\bm h_0$};
+  \draw[fk/arrow] (h0) -- (A1);
+
+  % backprop through time
+  \foreach \k [count=\p] in {2,3}
+    \draw[fk/grad] ($(A\k.south west)+(0,-1.5mm)$) to[bend left=25]
+      node[fk/label, below, text=redText] {$\partial\mathcal L/\partial\bm h_{\p}$}
+      ($(A\p.south east)+(0,-1.5mm)$);
+\end{tikzpicture}
+\end{document}

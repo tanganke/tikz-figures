@@ -1,0 +1,32 @@
+% Convolutional network as a row of 3-D feature maps.
+% Pattern: \fkcuboid{<origin>}{w}{h}{d}{name} per stage, sizes shrink in
+% height while depth (channels) grows; captions under each map.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk]
+  % {x origin / w / h / d / hue / name / caption}
+  \foreach \x/\w/\h/\d/\hue/\nm/\cap in {
+      -0.4/0.15/3.0/3.0/red/in/{Input\\$3{\times}224{\times}224$},
+      2.1/0.35/2.4/2.4/teal/c1/{Conv + ReLU\\$64{\times}112{\times}112$},
+      4.5/0.6/1.8/1.8/teal/c2/{Conv + ReLU\\$128{\times}56{\times}56$},
+      7.0/0.9/1.2/1.2/teal/c3/{Conv + ReLU\\$256{\times}28{\times}28$},
+      9.6/1.2/0.7/0.7/blue/p/{Global Pool\\$512$}} {
+    \fkcuboid[\hue]{\x,{-\h/2}}{\w}{\h}{\d}{\nm}
+    \node[fk/label, align=center, anchor=north] at (\nm-bottom |- 0,-1.7) {\cap};
+  }
+  % horizontal arrows: leave the back edge at the height of the next map's centre
+  \foreach \a/\b in {in/c1, c1/c2, c2/c3, c3/p}
+    \draw[fk/arrow, shorten <=2pt, shorten >=2pt] (\a-out |- \b-in) -- (\b-in);
+
+  % classifier head as plain blocks
+  \node[linear, minimum width=14mm, right=7mm of p-out] (fc) {FC};
+  \node[softmax, minimum width=14mm, right=5mm of fc] (sm) {Softmax};
+  \draw[fk/arrow, shorten <=2pt] (p-out) -- (fc);
+  \draw[fk/arrow] (fc) -- (sm);
+
+  % a kernel window on the input and its receptive field in conv1
+  \draw[redLine, line width=1pt, fill=redLine!25] (-0.25,0.4) -- ++(0.25,0.18) -- ++(0,0.5) -- ++(-0.25,-0.18) -- cycle;
+  \draw[redLine!70, dashed, line width=0.6pt] (0,1.08) -- ($(c1-front)+(0,0.7)$);
+\end{tikzpicture}
+\end{document}

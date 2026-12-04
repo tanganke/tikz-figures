@@ -1,0 +1,37 @@
+% Computation graph with forward values and backward gradients.
+% Pattern: a left-to-right DAG with `right=of` / `above right=of`,
+% forward edges solid, gradients as fk/grad curves below with labels.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk, node distance=8mm and 14mm,
+    leaf/.style={fk/neuron=gray, minimum size=8mm},
+    opn/.style={fk/neuron=blue, minimum size=9mm},
+    val/.style={fk/label, text=blueText, font=\fklabelfont},
+    gradv/.style={fk/label, text=redText, font=\fklabelfont},
+  ]
+  \node[leaf] (x) {$x$};
+  \node[leaf, below=of x] (w) {$w$};
+  \node[leaf, below=of w] (b) {$b$};
+  \node[opn, right=of $(x)!0.5!(w)$] (mul) {$\times$};
+  \node[opn, right=of mul |- w, yshift=-4mm] (add) {$+$};
+  \node[opn, right=of add] (sig) {$\sigma$};
+  \node[fk/neuron=red, right=of sig, minimum size=9mm] (L) {$\mathcal L$};
+
+  \draw[fk/arrow] (x) -- node[val, above] {$2$} (mul);
+  \draw[fk/arrow] (w) -- node[val, below] {$-3$} (mul);
+  \draw[fk/arrow] (mul) -- node[val, above right] {$-6$} (add);
+  \draw[fk/arrow] (b) -- node[val, above, pos=0.4] {$4$} (add);
+  \draw[fk/arrow] (add) -- node[val, above] {$-2$} (sig);
+  \draw[fk/arrow] (sig) -- node[val, above] {$0.12$} (L);
+
+  \draw[fk/grad] (L) to[bend left=35] node[gradv, below] {$1$} (sig);
+  \draw[fk/grad] (sig) to[bend left=35] node[gradv, below] {$0.10$} (add);
+  \draw[fk/grad] (add.south west) to[bend left=20] node[gradv, pos=0.6, below=3pt] {$0.10$} (b);
+
+  \matrix[right=10mm of L, anchor=west, row sep=1mm, nodes={font=\fklabelfont, anchor=west}] {
+    \draw[fk/arrow] (0,0) -- (6mm,0); & \node{forward value}; \\
+    \draw[fk/grad] (0,0) -- (6mm,0); & \node{gradient $\partial\mathcal L/\partial(\cdot)$}; \\
+  };
+\end{tikzpicture}
+\end{document}

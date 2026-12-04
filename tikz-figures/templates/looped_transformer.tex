@@ -1,0 +1,61 @@
+% Looped (weight-tied, recurrent-depth) Transformer.
+% Pattern: folded view with a loop arrow and "x T", unrolled view of the same
+% block repeated with identical colour and a shared-weight tag, input injection
+% into every iteration, and a brace for the loop count.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk, node distance=6mm,
+    tblock/.style={fk/block=orange, minimum width=22mm, minimum height=12mm, align=center},
+    inj/.style={fk/arrow, draw=greenLine},
+  ]
+  % ---------- folded view ----------
+  \node[fk/var] (x) {$\bm x$};
+  \node[emb, above=of x, minimum width=22mm] (e) {Embedding};
+  \node[fk/op, above=8mm of e] (add) {$+$};
+  \node[tblock, above=8mm of add] (blk) {Transformer\\Block $f_\theta$};
+  \node[linear, above=12mm of blk, minimum width=22mm] (ro) {Readout};
+  \node[fk/var, above=of ro] (y) {$\bm y$};
+  \draw[fk/arrow] (x) -- (e);
+  \draw[fk/arrow] (e) -- node[fk/label, right] {$\bm h_0$} (add);
+  \draw[fk/arrow] (add) -- (blk);
+  \draw[fk/arrow] (blk) -- node[fk/label, right, pos=0.7] {$\bm h_T$} (ro);
+  \draw[fk/arrow] (ro) -- (y);
+  % recurrence: output fed back into the same block
+  \coordinate (tap) at ($(blk.north)+(0,5mm)$);
+  \node[fk/dot] at (tap) {};
+  \draw[fk/arrow, line width=1.1pt, draw=orangeLine] (tap) -- ++(-17mm,0) |- (add.west)
+    node[pos=0.25, left, font=\small, text=orangeText, align=right] {repeat\\$T$ times};
+  % input injection
+  \draw[inj] (e.east) -- ++(8mm,0) |- (add.east) node[pos=0.25, right, fk/label, text=greenText] {inject $\bm e$};
+
+  \node[font=\Large, right=16mm of blk] (eq) {$=$};
+
+  % ---------- unrolled view ----------
+  \node[fk/var, right=8mm of eq] (h0) {$\bm h_0$};
+  \coordinate (bus) at ($(h0)+(0,-16mm)$);
+  \foreach \i in {1,2,3} {
+    \pgfmathtruncatemacro\p{\i-1}
+    % label of the state entering this iteration
+    \ifcase\i\or \def\hin{}\or \def\hin{\bm h_1}\or \def\hin{\bm h_{T-1}}\fi
+    \ifnum\i=1 \def\from{h0}\else \def\from{b\p}\fi
+    \ifnum\i=3 \def\gap{14mm}\else \def\gap{9mm}\fi % room for the dots before the last step
+    \node[fk/op, node distance=\gap, right=of \from] (a\i) {$+$};
+    \node[tblock, right=5mm of a\i, minimum width=18mm] (b\i) {$f_\theta$};
+    \draw[fk/arrow] (\from) -- node[above, font=\small, pos=0.62] {$\hin$} (a\i);
+    \draw[fk/arrow] (a\i) -- (b\i);
+    \draw[inj] (a\i |- bus) -- (a\i);
+  }
+  \node[fill=white, inner sep=1pt] at ($(b2.east)!0.2!(a3.west)$) {$\cdots$};
+  \node[fk/var, right=8mm of b3] (hT) {$\bm h_T$};
+  \draw[fk/arrow] (b3) -- (hT);
+  % injection bus
+  \draw[fk/link, draw=greenLine] (bus) -- (a3 |- bus);
+  \node[fk/label, text=greenText, anchor=east] at ($(bus)+(-1mm,0)$) {$\bm e$};
+  \foreach \i in {1,2,3} \node[fk/dot, fill=greenLine] at (a\i |- bus) {};
+
+  % same weights in every iteration
+  \draw[fk/brace] ($(b1.north west)+(0,5mm)$) -- ($(b3.north east)+(0,5mm)$)
+    node[midway, above=6pt, font=\fkfont] {$T$ iterations, shared weights $\theta$};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,38 @@
+% Training curves with pgfplots, in the figkit palette.
+% Pattern: one cycle list from the palette, light grid, legend outside the
+% data, shaded band for +-1 std. Replace the expressions with \addplot table.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween}
+\pgfplotscreateplotcyclelist{fk}{
+  {blueLine, line width=1.2pt},
+  {orangeLine, line width=1.2pt},
+  {greenLine, line width=1.2pt},
+  {purpleLine, line width=1.2pt},
+}
+\begin{document}
+\begin{tikzpicture}
+  \begin{axis}[
+      width=9cm, height=6cm,
+      cycle list name=fk,
+      axis lines=left, axis line style={fkMuted, line width=0.6pt},
+      tick style={fkMuted}, tick label style={font=\fklabelfont, text=fkInk, /pgf/number format/assume math mode=true},
+      label style={font=\fkfont, text=fkInk},
+      grid=major, major grid style={fkFaint!60, line width=0.4pt},
+      xlabel={Epoch}, ylabel={Validation loss},
+      xmin=0, xmax=50, ymin=0, ymax=2.6,
+      legend style={draw=none, fill=none, font=\fklabelfont, at={(0.98,0.98)}, anchor=north east},
+      legend cell align=left,
+      domain=0:50, samples=60, no markers,
+    ]
+    \addplot+[name path=up, draw=none, forget plot] {0.35+1.9*exp(-x/8)+0.12};
+    \addplot+[name path=lo, draw=none, forget plot] {0.35+1.9*exp(-x/8)-0.12};
+    \addplot[blueFill, opacity=0.8, forget plot] fill between[of=up and lo];
+    \addplot {0.35+1.9*exp(-x/8)};          \addlegendentry{Ours}
+    \addplot {0.55+1.8*exp(-x/12)};         \addlegendentry{Baseline A}
+    \addplot {0.70+1.6*exp(-x/15)};         \addlegendentry{Baseline B}
+  \end{axis}
+\end{tikzpicture}
+\end{document}

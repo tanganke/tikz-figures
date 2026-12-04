@@ -1,0 +1,41 @@
+% Denoising diffusion (DDPM): forward noising q and learned reverse p_theta.
+% Pattern: a chain of sample "images" generated procedurally (a shape blended
+% with seeded noise, so every compile looks the same), forward arrows curved
+% below and reverse arrows above, one denoiser block over a reverse step.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk]
+  % \fkimg{<centre>}{<name>}{<noise 0..1>}: 8x8 thumbnail, a disk + noise
+  \newcommand\fkimg[3]{%
+    \pgfmathsetseed{17}%
+    \foreach \i in {0,...,7}{\foreach \j in {0,...,7}{%
+      \pgfmathsetmacro\sig{((\i-3.5)^2+(\j-3.5)^2 < 9) ? 85 : 8}%
+      \pgfmathsetmacro\v{max(0,min(100,(1-#3)*\sig + #3*(50+50*rand)))}%
+      \fill[blueLine!\v!white] ($(#1)+(-0.6+\i*0.15,-0.6+\j*0.15)$) rectangle ++(0.15,0.15);}}%
+    \node[draw=fkInk, line width=0.6pt, minimum size=12mm, inner sep=0pt, rounded corners=1pt] (#2) at (#1) {};}
+
+  % samples from pure noise (left) to data (right)
+  \foreach \x/\nm/\a/\lab in {0/xT/1.0/{\bm x_T}, 3.2/xt/0.7/{\bm x_t}, 6.4/xtm/0.35/{\bm x_{t-1}}, 9.6/x0/0.0/{\bm x_0}} {
+    \fkimg{\x,0}{\nm}{\a}
+    \node[fk/var, below=1mm of \nm] {$\lab$};
+  }
+  \node at ($(xT)!0.5!(xt)$) {$\cdots$};
+  \node at ($(xtm)!0.5!(x0)$) {$\cdots$};
+
+  % reverse (generative) step, above
+  \draw[fk/arrow, line width=1.1pt] (xt.north east) to[bend left=35]
+    node[above, font=\small] (prev) {$p_\theta(\bm x_{t-1}\mid\bm x_t)$} (xtm.north west);
+  % forward (noising) step, below
+  \draw[fk/arrow, dashed] ($(xtm.south west)+(0,-4mm)$) to[bend left=35]
+    node[below, font=\small] {$q(\bm x_t\mid\bm x_{t-1})$} ($(xt.south east)+(0,-4mm)$);
+
+  % the denoiser that parameterises p_theta
+  \node[fk/block=orange, above=5mm of prev, minimum width=24mm] (net) {Denoiser $\bm\epsilon_\theta(\bm x_t, t)$};
+  \draw[fk/arrow] (net) -- (prev);
+
+  % direction captions
+  \draw[fk/arrow, draw=fkMuted] ($(xT |- net.north)+(0,5mm)$) -- node[above, fk/label] {generation (reverse process)} ($(x0 |- net.north)+(0,5mm)$);
+  \draw[fk/arrow, draw=fkMuted] (9.6,-2.3) -- node[below, fk/label] {diffusion (forward process): add Gaussian noise} (0,-2.3);
+\end{tikzpicture}
+\end{document}

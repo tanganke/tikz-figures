@@ -1,0 +1,25 @@
+% Attention heat map between two token sequences.
+% Pattern: \fkmatrix grid + \fkcell shading from data, tokens as rotated
+% column labels, and a small colour bar.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk]
+  \def\c{0.62}
+  \fkmatrix[gray]{0,0}{5}{5}{\c}{A}
+  % intensity (0-100) per row; replace with real weights
+  \foreach \row [count=\i] in {{90,5,3,1,1},{20,70,5,3,2},{5,15,60,15,5},{2,3,25,55,15},{1,2,7,20,70}}
+    \foreach \v [count=\j] in \row
+      \fkcell{A-\i-\j}{blue}{\v}
+  \foreach \t [count=\i] in {The,cat,sat,on,mat} {
+    \node[fk/label, font=\fkfont, anchor=east] at (A-\i-1.west) {\t};
+    \node[fk/label, font=\fkfont, anchor=west, rotate=60] at ($(A-1-\i.north)+(0,0.5mm)$) {\t};
+  }
+  \node[fk/label, rotate=90, anchor=south] at ($(A-3-1.west)+(-9mm,0)$) {query};
+  \node[fk/label] at ($(A-5-3.south)+(0,-4mm)$) {key};
+  % colour bar
+  \shade[bottom color=white, top color=blueLine] ($(A-1-5.north east)+(4mm,0)$) rectangle ($(A-5-5.south east)+(6.5mm,0)$);
+  \node[fk/label, anchor=west] at ($(A-1-5.north east)+(6.5mm,-1mm)$) {1};
+  \node[fk/label, anchor=west] at ($(A-5-5.south east)+(6.5mm,1mm)$) {0};
+\end{tikzpicture}
+\end{document}

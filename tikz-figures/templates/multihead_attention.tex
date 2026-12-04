@@ -1,0 +1,26 @@
+% Multi-head attention.
+% Pattern: fk/stacked=<hue> draws ghost copies for "H parallel heads";
+% a calligraphic brace labels the repetition.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk, node distance=6mm]
+  \foreach \n [count=\i] in {V,K,Q} {
+    \node[fk/var] (in\i) at (\i*24mm, 0) {$\n$};
+    \node[linear, fk/stacked=purple] (lin\i) at (\i*24mm, 15mm) {Linear}; % fixed y: $Q$ has a descender, `above=of` would misalign the row
+    \draw[fk/arrow] (in\i) -- (lin\i);
+  }
+  \node[attn, fk/stacked=orange, above=9mm of lin2, minimum width=62mm] (sdpa)
+    {Scaled Dot-Product Attention};
+  \foreach \i in {1,2,3} \draw[fk/arrow] (lin\i) -- (lin\i |- sdpa.south);
+  \draw[fk/brace] ($(sdpa.north east)+(1.2mm,2.4mm)$) -- ($(sdpa.south east)+(1.2mm,0)$)
+    node[midway, right=6pt, fk/label, font=\fkfont] {$h$ heads};
+
+  \node[fk/block=gray, above=8mm of sdpa] (cat) {Concat};
+  \node[linear, above=of cat] (lin) {Linear};
+  \node[fk/var, above=of lin] (out) {MultiHead$(Q,K,V)$};
+  \draw[fk/arrow] (sdpa) -- (cat);
+  \draw[fk/arrow] (cat) -- (lin);
+  \draw[fk/arrow] (lin) -- (out);
+\end{tikzpicture}
+\end{document}

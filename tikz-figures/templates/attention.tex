@@ -1,0 +1,30 @@
+% Scaled dot-product attention.
+% Pattern: inputs on one baseline (`right=of`), a vertical chain, and a side
+% input (V) routed with |- into a block above. An optional (dashed) block.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk, node distance=5mm, fk/block/.append style={minimum width=24mm}]
+  \node[fk/var] (q) {$Q$};
+  \node[fk/var, right=10mm of q] (k) {$K$};
+
+  \node[linear, above=8mm of $(q)!0.5!(k)$] (mm1) {MatMul};
+  \node[fk/block=gray, above=of mm1] (scale) {Scale $1/\sqrt{d_k}$};
+  \node[fk/block=gray, above=of scale, dash pattern=on 3pt off 2pt] (mask) {Mask (opt.)};
+  \node[softmax, above=of mask] (sm) {Softmax};
+  \node[linear, above=10mm of sm, xshift=14mm, minimum width=30mm] (mm2) {MatMul};
+  \coordinate (vx) at ($(mm2.south west)!0.82!(mm2.south east)$);
+  \node[fk/var] (v) at (vx |- q) {$V$};
+  \node[fk/var, above=of mm2] (out) {Attention$(Q,K,V)$};
+
+  \draw[fk/arrow] (q) -- (q |- mm1.south);
+  \draw[fk/arrow] (k) -- (k |- mm1.south);
+  \draw[fk/arrow] (mm1) -- (scale);
+  \draw[fk/arrow] (scale) -- (mask);
+  \draw[fk/arrow] (mask) -- (sm);
+  \draw[fk/arrow] (sm.north) -- node[fk/label, left] {$A$} ++(0,4mm) -| ($(mm2.south west)!0.2!(mm2.south east)$);
+  \draw[fk/arrow] (v) -- (vx);
+  \draw[fk/arrow] (mm2) -- (out);
+
+\end{tikzpicture}
+\end{document}

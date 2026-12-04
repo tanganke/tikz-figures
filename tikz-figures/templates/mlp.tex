@@ -1,0 +1,30 @@
+% Fully connected network (MLP).
+% Pattern: layers generated with \foreach from a list of sizes, neurons centred
+% per layer, dense edges drawn faint on the background layer, layer captions.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk]
+  \def\layersep{22mm}
+  \def\nodesep{11mm}
+  % {index/size/hue/caption}
+  \foreach \l/\n/\hue/\cap in {1/3/red/Input, 2/5/blue/Hidden 1, 3/5/blue/Hidden 2, 4/2/orange/Output} {
+    \foreach \j in {1,...,\n} {
+      \node[fk/neuron=\hue] (n\l-\j) at (\l*\layersep, {(\n/2+0.5-\j)*\nodesep}) {};
+    }
+    \node[fk/label, font=\fkfont] at (\l*\layersep, -2.9*\nodesep) {\cap};
+  }
+  % labels inside input / output neurons
+  \foreach \j in {1,2,3} \node[font=\small] at (n1-\j) {$x_\j$};
+  \foreach \j in {1,2}   \node[font=\small] at (n4-\j) {$\hat y_\j$};
+  % dense connections, behind the neurons
+  \begin{scope}[on background layer]
+    \foreach \a/\na/\b/\nb in {1/3/2/5, 2/5/3/5, 3/5/4/2}
+      \foreach \i in {1,...,\na} \foreach \j in {1,...,\nb}
+        \draw[fk/weak, draw=fkMuted!60] (n\a-\i) -- (n\b-\j);
+  \end{scope}
+  % a weight annotation on one edge
+  \draw[->, blueLine, line width=1pt, shorten >=0.5pt] (n1-1) -- (n2-1)
+    node[midway, above, sloped, fk/label, text=blueText] {$w^{(1)}_{11}$};
+\end{tikzpicture}
+\end{document}

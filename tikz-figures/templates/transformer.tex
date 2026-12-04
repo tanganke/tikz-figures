@@ -1,0 +1,97 @@
+% Transformer encoder-decoder (Vaswani et al., 2017).
+% Pattern: a vertical column built with `above=of`, residual paths routed with
+% -| / |- through coordinates, each stack wrapped in an fk/group with an N x label.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk, node distance=5mm, fk/block/.append style={minimum width=26mm}]
+  % ---------------- encoder (left column) ----------------
+  \node[fk/var] (in) {Inputs};
+  \node[emb, above=of in] (inemb) {Input Embedding};
+  \node[fk/op, above=of inemb] (inadd) {$+$};
+  \node[fk/op, left=4mm of inadd] (inpe) {$\sim$};
+  \node[fk/label, left=0mm of inpe, align=right] {Positional\\Encoding};
+
+  \node[attn, above=14mm of inadd] (emha) {Multi-Head\\Attention};
+  \node[norm, above=of emha] (en1) {Add \& Norm};
+  \node[ffn,  above=7mm of en1] (effn) {Feed Forward};
+  \node[norm, above=of effn] (en2) {Add \& Norm};
+
+  % ---------------- decoder (right column) ----------------
+  \node[fk/var, right=34mm of in] (out) {Outputs (shifted right)};
+  \node[emb, above=of out] (outemb) {Output Embedding};
+  \node[fk/op, above=of outemb] (outadd) {$+$};
+  \node[fk/op, right=4mm of outadd] (outpe) {$\sim$};
+  \node[fk/label, right=0mm of outpe, align=left] {Positional\\Encoding};
+
+  \node[attn, above=14mm of outadd] (dmmha) {Masked Multi-Head\\Attention};
+  \node[norm, above=of dmmha] (dn1) {Add \& Norm};
+  \node[attn, above=11mm of dn1] (dmha) {Multi-Head\\Attention};
+  \node[norm, above=of dmha] (dn2) {Add \& Norm};
+  \node[ffn,  above=7mm of dn2] (dffn) {Feed Forward};
+  \node[norm, above=of dffn] (dn3) {Add \& Norm};
+  \node[linear, above=8mm of dn3] (lin) {Linear};
+  \node[softmax, above=of lin] (sm) {Softmax};
+  \node[fk/var, above=of sm] (prob) {Output Probabilities};
+
+  % ---------------- main flow ----------------
+  \draw[fk/arrow] (in) -- (inemb);
+  \draw[fk/arrow] (inemb) -- (inadd);
+  \draw[fk/arrow] (inpe) -- (inadd);
+  \draw[fk/arrow] (inadd) -- (emha);
+  \draw[fk/arrow] (emha) -- (en1);
+  \draw[fk/arrow] (en1) -- (effn);
+  \draw[fk/arrow] (effn) -- (en2);
+
+  \draw[fk/arrow] (out) -- (outemb);
+  \draw[fk/arrow] (outemb) -- (outadd);
+  \draw[fk/arrow] (outpe) -- (outadd);
+  \draw[fk/arrow] (outadd) -- (dmmha);
+  \draw[fk/arrow] (dmmha) -- (dn1);
+  \draw[fk/arrow] (dn1) -- (dmha);
+  \draw[fk/arrow] (dmha) -- (dn2);
+  \draw[fk/arrow] (dn2) -- (dffn);
+  \draw[fk/arrow] (dffn) -- (dn3);
+  \draw[fk/arrow] (dn3) -- (lin);
+  \draw[fk/arrow] (lin) -- (sm);
+  \draw[fk/arrow] (sm) -- (prob);
+
+  % ---------------- Q,K,V fan-in: three arrows into one block ----------------
+  % \fkqkv{<from y-coordinate node>}{<block>}: split one line into three inputs
+  \newcommand\fkqkv[2]{%
+    \coordinate (s) at ($(#1.north)!0.62!(#2.south)$);
+    \draw[fk/arrow] (s) -| ($(#2.south west)!0.2!(#2.south east)$);
+    \draw[fk/arrow] (s) -| ($(#2.south west)!0.8!(#2.south east)$);
+    \node[fk/dot] at (s) {};}
+  \fkqkv{inadd}{emha}
+  \fkqkv{outadd}{dmmha}
+
+  % ---------------- residual connections ----------------
+  % \fkres{<branch from>}{<into>}{<side: -1 left, +1 right>}
+  \newcommand\fkres[3]{%
+    \coordinate (r) at ($(#1)$);
+    \draw[fk/skip] (r) -- ++(#3*16mm,0) |- (#2);
+    \node[fk/dot, fill=fkMuted] at (r) {};}
+  \fkres{$(inadd.north)!0.25!(emha.south)$}{en1}{-1}
+  \fkres{$(en1.north)!0.5!(effn.south)$}{en2}{-1}
+  \fkres{$(outadd.north)!0.25!(dmmha.south)$}{dn1}{1}
+  \fkres{$(dn1.north)+(0,2.5mm)$}{dn2}{1}
+  \fkres{$(dn2.north)!0.5!(dffn.south)$}{dn3}{1}
+
+  % ---------------- encoder output -> decoder cross-attention (K, V) ----------------
+  \coordinate (mem) at ($(en2.north)+(0,4mm)$);
+  \coordinate (kv) at ($(dmha.south)+(0,-4.5mm)$);
+  \draw[fk/link] (en2) -- (mem);
+  \draw[fk/arrow] (mem) -- ++(22mm,0) |- (kv -| dmha.west) -| ($(dmha.south west)!0.18!(dmha.south east)$);
+  \draw[fk/arrow] (kv -| dmha.west) -| ($(dmha.south west)!0.36!(dmha.south east)$);
+  \node[fk/label, anchor=south east, xshift=-1mm] at (kv -| dmha.west) {$K,V$};
+
+  % ---------------- stacks ----------------
+  \begin{scope}[on background layer]
+    \node[fk/group, fit={(emha)(en2)($(emha.west)+(-4mm,0)$)($(emha.south)+(0,-11mm)$)}, inner ysep=1.5mm,
+          label={[fk/label, font=\fkfont]left:$N\times$}] {};
+    \node[fk/group, fit={(dmmha)(dn3)($(dmha.east)+(4mm,0)$)($(dmmha.south)+(0,-11mm)$)}, inner ysep=1.5mm,
+          label={[fk/label, font=\fkfont]right:$N\times$}] {};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,53 @@
+% Method overview (the "Figure 1" of most ML papers).
+% Pattern: stages left to right, each stage an fk/tint panel with a title,
+% data shown as small token rows, one highlighted novel component, a loss
+% node fed by two branches, and a dashed frozen module.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{figkit}
+\begin{document}
+\begin{tikzpicture}[fk, node distance=6mm and 10mm,
+    tok/.style={rectangle, minimum size=3.2mm, inner sep=0pt, fill=#1Fill, draw=#1Line, line width=0.5pt},
+    frozen/.style={dash pattern=on 3pt off 2pt},
+  ]
+  % --- stage 1: inputs ---
+  \node[data, minimum width=22mm, minimum height=14mm] (img) {Image};
+  \node[data, below=of img, minimum width=22mm] (txt) {``a cat on a mat''};
+
+  % --- stage 2: encoders ---
+  \node[fk/block=blue, right=14mm of img, frozen] (venc) {Vision Encoder\\[-1pt]\fklabelfont (frozen)};
+  \node[fk/block=green, right=14mm of txt] (tenc) {Text Encoder};
+  \draw[fk/arrow] (img) -- (venc);
+  \draw[fk/arrow] (txt) -- (tenc);
+
+  % --- token rows produced by each encoder ---
+  \foreach \i in {0,...,4} \node[tok=blue]  (v\i) at ($(venc.east)+(10mm+\i*3.6mm,0)$) {};
+  \foreach \i in {0,...,4} \node[tok=green] (t\i) at ($(tenc.east)+(10mm+\i*3.6mm,0)$) {};
+  \draw[fk/arrow] (venc) -- (v0);
+  \draw[fk/arrow] (tenc) -- (t0);
+
+  % --- stage 3: the novel module, emphasised ---
+  \node[fk/block=orange, line width=1.4pt, minimum height=24mm, minimum width=24mm,
+        right=12mm of $(v4)!0.5!(t4)$] (fuse) {\textbf{Cross-Modal}\\\textbf{Fusion}\\[2pt]\fklabelfont (ours)};
+  \draw[fk/arrow] (v4) -- (v4 -| fuse.west);
+  \draw[fk/arrow] (t4) -- (t4 -| fuse.west);
+
+  % --- stage 4: heads and loss ---
+  \node[linear, right=12mm of fuse, yshift=8mm] (head) {Prediction Head};
+  \node[loss, right=12mm of fuse, yshift=-10mm] (loss) {$\mathcal L_{\text{align}}$};
+  \draw[fk/arrow] (fuse.east |- head) -- (head);
+  \draw[fk/arrow] (fuse.east |- loss) -- (loss);
+  \node[fk/var, right=of head] (out) {$\hat y$};
+  \draw[fk/arrow] (head) -- (out);
+
+  % --- stage panels with titles (background) ---
+  \begin{scope}[on background layer]
+    % every panel spans the same height, so the titles share one baseline
+    \coordinate (T) at ($(img.north)+(0,1mm)$);
+    \coordinate (B) at ($(fuse.south)+(0,-1mm)$);
+    \node[fk/group, fit={(img)(txt)(T -| img)(B -| img)}, label={[fk/title]above:Inputs}] {};
+    \node[fk/group, fit={(venc)(tenc)(v4)(t4)(T -| venc)(B -| venc)}, label={[fk/title]above:Encoding}] {};
+    \node[fk/tint=orange, fit={(fuse)(T -| fuse)(B -| fuse)}, label={[fk/title]above:Fusion}] {};
+    \node[fk/group, fit={(head)(loss)(out)(T -| head)(B -| head)}, label={[fk/title]above:Objective}] {};
+  \end{scope}
+\end{tikzpicture}
+\end{document}
